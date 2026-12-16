@@ -75,6 +75,41 @@ from pqcrypto.kem.ml_kem_512 import PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT
 from pqcrypto.sign.ml_dsa_44 import PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, SIGNATURE_SIZE
 ```
 
+## Migrating to 1.0
+
+Update these names in your imports and calls. Key generation and encapsulation
+still return their results in the same order.
+
+| 0.3.4 and 0.4.0 | 1.0 |
+| --- | --- |
+| `pk, sk = generate_keypair()` | `pk, sk = keygen()` |
+| `ct, ss = encrypt(pk)` | `ct, ss = encaps(pk)` |
+| `ss = decrypt(sk, ct)` | `ss = decaps(sk, ct)` |
+| `PLAINTEXT_SIZE` | `SHARED_SECRET_SIZE` |
+| `pqcrypto.kem.mceliece348864` | `pqcrypto.kem.mceliece_348864` |
+
+**Check how you handle signature verification.** Previously, `verify()`
+returned a boolean. In 1.0 it returns `None` on success, so an
+`if verify(...)` condition would skip the success branch. If you need a
+boolean result for ML-DSA, catch `InvalidSignatureError` specifically.
+This lets input errors such as a wrong key length propagate as `ValueError`.
+
+```python
+from pqcrypto import InvalidSignatureError
+from pqcrypto.sign.ml_dsa_44 import verify
+
+
+def is_valid(pk, message, signature):
+    try:
+        verify(pk, message, signature)
+    except InvalidSignatureError:
+        return False
+    return True
+```
+
+Version 1.0 includes SLH-DSA under `slh_dsa_*`. The old `sphincs_*` and
+`falcon_*` modules are no longer available.
+
 ## Algorithms
 
 Modules live in `pqcrypto.kem` (KEM) and `pqcrypto.sign` (signatures).
